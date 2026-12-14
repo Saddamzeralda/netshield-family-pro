@@ -699,6 +699,104 @@ def _save_adguard_config(url: str, username: str, password: str) -> dict[str, st
     return cfg
 
 
+def _find_adguard_exe() -> Path | None:
+    """Locate AdGuardHome.exe across standard local installation paths."""
+    candidates = [
+        BASE_DIR / "AdGuardHome" / "AdGuardHome.exe",
+        Path(r"D:\AdGuardHome\AdGuardHome\AdGuardHome.exe"),
+        Path(r"C:\Program Files\AdGuardHome\AdGuardHome\AdGuardHome.exe"),
+    ]
+    for path in candidates:
+        try:
+            if path.exists() and path.is_file():
+                return path
+        except OSError:
+            continue
+    return None
+
+
+def _probe_adguard_url(url: str) -> bool:
+    """Return True if AdGuard Home HTTP UI/API is responding at `url`."""
+    try:
+        req = urllib.request.Request(
+            f"{url.rstrip('/')}/",
+            headers={"User-Agent": "RouterParentalGuard/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=1.0) as resp:
+            return resp.status in (200, 401, 403)
+    except urllib.error.HTTPError as exc:
+        return exc.code in (401, 403)
+    except Exception:
+        return False
+
+
+def ensure_adguard_running(local_ip: str | None = None) -> dict[str, Any]:
+    """Auto-start AdGuard Home (if installed) and auto-detect its active URL."""
+    cfg = _load_adguard_config()
+    candidates: list[str] = []
+    if cfg["url"]:
+        candidates.append(cfg["url"])
+    for base in ("http://127.0.0.1", "http://127.0.0.1:3000", "http://127.0.0.1:8080"):
+        if base not in candidates:
+            candidates.append(base)
+    if local_ip:
+        for base in (f"http://{local_ip}", f"http://{local_ip}:3000"):
+            if base not in candidates:
+                candidates.append(base)
+
+    for url in candidates:
+        if _probe_adguard_url(url):
+            if url != cfg["url"]:
+                _save_adguard_config(url, cfg["username"], cfg["password"])
+            return {"running": True, "url": url, "auto_started": False}
+
+    # Not responding yet: try starting Windows service or AdGuardHome.exe silently
+    exe = _find_adguard_exe()
+    started = False
+    try:
+        _run_powershell("Start-Service -Name 'AdGuardHome' -ErrorAction SilentlyContinue", timeout=4)
+    except Exception:
+        pass
+
+    for url in candidates[:3]:
+        if _probe_adguard_url(url):
+            if url != cfg["url"]:
+                _save_adguard_config(url, cfg["username"], cfg["password"])
+            return {"running": True, "url": url, "auto_started": True}
+
+    if exe is not None:
+        creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+            subprocess, "DETACHED_PROCESS", 0
+        )
+        try:
+            subprocess.Popen(
+                [str(exe), "-w", str(exe.parent)],
+                cwd=str(exe.parent),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creation_flags,
+                close_fds=True,
+            )
+            started = True
+            for _ in range(10):
+                time.sleep(0.25)
+                for url in candidates[:3]:
+                    if _probe_adguard_url(url):
+                        if url != cfg["url"]:
+                            _save_adguard_config(url, cfg["username"], cfg["password"])
+                        return {"running": True, "url": url, "auto_started": True}
+        except Exception:
+            pass
+
+    return {
+        "running": False,
+        "url": cfg["url"] or "http://127.0.0.1",
+        "auto_started": started,
+        "installed": exe is not None,
+    }
+
+
 def fetch_adguard_logs(limit: int = 50) -> dict[str, Any]:
     """Fetch real-time query logs from a local AdGuard Home instance."""
     cfg = _load_adguard_config()
@@ -1039,12 +1137,17 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
         elif path == "/api/adguard/config":
+            info = _parse_ipconfig_all()
+            local_ip = info.get("IPv4Address")
+            ag_state = ensure_adguard_running(local_ip)
             cfg = _load_adguard_config()
             self._send_json(
                 {
-                    "url": cfg["url"],
+                    "url": cfg["url"] or ag_state.get("url", "http://127.0.0.1"),
                     "username": cfg["username"],
                     "has_password": bool(cfg["password"]),
+                    "running": ag_state.get("running", False),
+                    "local_ip": local_ip,
                 }
             )
         elif path == "/api/stream":
@@ -1229,12 +1332,17 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
         elif path == "/api/adguard/config":
+            info = _parse_ipconfig_all()
+            local_ip = info.get("IPv4Address")
+            ag_state = ensure_adguard_running(local_ip)
             cfg = _load_adguard_config()
             self._send_json(
                 {
-                    "url": cfg["url"],
+                    "url": cfg["url"] or ag_state.get("url", "http://127.0.0.1"),
                     "username": cfg["username"],
                     "has_password": bool(cfg["password"]),
+                    "running": ag_state.get("running", False),
+                    "local_ip": local_ip,
                 }
             )
         elif path == "/api/stream":
@@ -1308,6 +1416,11 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
 
     server = ThreadingHTTPServer((host, port), GuardRequestHandler)
     print(f"Router Parental Guard running at http://{host}:{port}", flush=True)
+    # Auto-start and auto-detect AdGuard Home on program launch
+    threading.Thread(
+        target=lambda: ensure_adguard_running(_parse_ipconfig_all().get("IPv4Address")),
+        daemon=True,
+    ).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

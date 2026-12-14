@@ -669,6 +669,17 @@
         if (cfg.url) urlInput.value = cfg.url;
         if (cfg.username) userInput.value = cfg.username;
         if (cfg.has_password) passInput.placeholder = "•••••• (محفوظ)";
+        const ipEl = $("#adguard-router-dns-ip");
+        const copyIpBtn = $("#copy-adguard-ip-btn");
+        if (ipEl && cfg.local_ip) {
+          ipEl.textContent = cfg.local_ip;
+        }
+        if (copyIpBtn) {
+          copyIpBtn.onclick = () => {
+            const ip = (ipEl && ipEl.textContent) || state.overview?.local_ip;
+            if (ip && ip !== "--") copyText(ip, `تم نسخ IP للراوتر: ${ip}`);
+          };
+        }
       })
       .catch(() => {});
 
