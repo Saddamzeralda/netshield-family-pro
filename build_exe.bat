@@ -6,6 +6,6 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-pyinstaller --noconsole --onefile --name "NetShieldFamilyPro" --add-data "static;static" launcher.pyw
+pyinstaller --noconsole --onefile --icon=favicon.ico --name "ZERALDA-netshield-family" --add-data "static;static" launcher.pyw
 echo Build complete! Check the dist\ folder.
 pause

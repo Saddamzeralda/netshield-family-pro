@@ -913,6 +913,10 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
             )
         elif path == "/favicon.svg":
             self._send_file(STATIC_DIR / "favicon.svg", "image/svg+xml")
+        elif path == "/favicon.ico":
+            self._send_file(STATIC_DIR / "favicon.ico", "image/x-icon")
+        elif path == "/logo.png":
+            self._send_file(STATIC_DIR / "logo.png", "image/png")
         elif path == "/api/license":
             self._send_json(_load_license())
         elif path == "/api/health":
