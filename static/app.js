@@ -14,7 +14,7 @@
     "live-domains": {
       title: "سجل النطاقات المباشر (مزامنة لحظية)",
       subtitle:
-        "متابعة لحظية للنطاقات والروابط المكتشفة عبر NextDNS وسجل هذا الجهاز، مع كشف تلقائي لتبديل الشبكة.",
+        "متابعة لحظية للنطاقات والروابط المكتشفة عبر AdGuard Home المحلي وسجل هذا الجهاز، مع كشف تلقائي لتبديل الشبكة.",
     },
     "dns-lab": {
       title: "فحص الـ DNS واختبار الحجب",
@@ -539,7 +539,6 @@
   function renderLiveDomains(snapshot) {
     state.liveSnapshot = snapshot;
     const adguard = snapshot.adguard || {};
-    const nextdns = snapshot.nextdns || {};
     const localCache = snapshot.local_cache || [];
 
     const agPill = $("#adguard-status-pill");
@@ -556,36 +555,12 @@
       }
     }
 
-    const ndPill = $("#nextdns-status-pill");
-    if (ndPill) {
-      if (nextdns.configured && !nextdns.error) {
-        ndPill.className = "pill pill-success";
-        ndPill.textContent = "متصل (مزامنة كل الأجهزة)";
-      } else if (nextdns.configured && nextdns.error) {
-        ndPill.className = "pill pill-danger";
-        ndPill.textContent = "خطأ في الاتصال";
-      } else {
-        ndPill.className = "pill pill-neutral";
-        ndPill.textContent = "غير مربوط";
-      }
-    }
-
     const combined = [];
     if (adguard.configured && Array.isArray(adguard.logs)) {
       adguard.logs.forEach((item) => {
         combined.push({
           domain: item.domain,
           source: `AdGuard المحلي (${item.device})`,
-          status: item.status === "blocked" ? "blocked" : "allowed",
-          time: item.timestamp ? item.timestamp.slice(11, 19) : "الآن",
-        });
-      });
-    }
-    if (nextdns.configured && Array.isArray(nextdns.logs)) {
-      nextdns.logs.forEach((item) => {
-        combined.push({
-          domain: item.domain,
-          source: `NextDNS (${item.device})`,
           status: item.status === "blocked" ? "blocked" : "allowed",
           time: item.timestamp ? item.timestamp.slice(11, 19) : "الآن",
         });
@@ -615,12 +590,12 @@
     if (!container) return;
     container.textContent = "";
 
-    [adguard.error, nextdns.error].filter(Boolean).forEach((errMsg) => {
+    if (adguard.error) {
       const errBox = document.createElement("div");
       errBox.className = "alert alert-danger";
-      errBox.textContent = errMsg;
+      errBox.textContent = adguard.error;
       container.appendChild(errBox);
-    });
+    }
 
     if (filtered.length === 0) {
       const empty = document.createElement("div");
@@ -713,45 +688,6 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "فشل حفظ الإعدادات");
         showToast("تم حفظ إعدادات AdGuard Home وتفعيل المزامنة المحلية");
-        const snapRes = await fetch("/api/live/domains");
-        if (snapRes.ok) renderLiveDomains(await snapRes.json());
-      } catch (err) {
-        showToast(err.message || "تعذر الحفظ");
-      } finally {
-        saveBtn.disabled = false;
-      }
-    });
-  }
-
-  function initNextDnsConfig() {
-    const form = $("#nextdns-config-form");
-    const pidInput = $("#nextdns-profile-id");
-    const keyInput = $("#nextdns-api-key");
-    const saveBtn = $("#save-nextdns-btn");
-    if (!form) return;
-
-    fetch("/api/nextdns/config")
-      .then((r) => r.json())
-      .then((cfg) => {
-        if (cfg.profile_id) pidInput.value = cfg.profile_id;
-        if (cfg.has_api_key) keyInput.placeholder = "•••••••• (محفوظ)";
-      })
-      .catch(() => {});
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      saveBtn.disabled = true;
-      try {
-        const res = await fetch("/api/nextdns/config", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            profile_id: pidInput.value.trim(),
-            api_key: keyInput.value.trim(),
-          }),
-        });
-        if (!res.ok) throw new Error("فشل حفظ الإعدادات");
-        showToast("تم حفظ إعدادات NextDNS وتفعيل المزامنة");
         const snapRes = await fetch("/api/live/domains");
         if (snapRes.ok) renderLiveDomains(await snapRes.json());
       } catch (err) {
@@ -949,7 +885,6 @@
     initTabs();
     initDnsTester();
     initAdGuardConfig();
-    initNextDnsConfig();
     initRouterAuth();
     initLicense();
 

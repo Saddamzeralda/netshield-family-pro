@@ -330,7 +330,7 @@
             <div class="info-callout">
               <strong>ملاحظة حول تشفير HTTPS:</strong>
               بسبب تشفير المواقع (HTTPS)، معظم الراوترات العادية لا تسجل تفاصيل الصفحات بل اسم النطاق فقط أو لا تسجله أصلاً. لذا يُنصح بتفعيل
-              <strong>NextDNS</strong> أو <strong>Cloudflare Family</strong> مع الرقابة على جهاز الابن.
+              <strong>AdGuard Home المحلي</strong> أو <strong>Cloudflare Family</strong> مع الرقابة على جهاز الابن.
             </div>
           </article>
         </div>
@@ -382,29 +382,17 @@
           <article class="card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">بديل سحابي اختياري: NextDNS</h3>
+                <h3 class="card-title">كيف تظهر المواقع المتصفحة محلياً؟</h3>
                 <p class="card-desc">
-                  مفيد فقط إذا أردت متابعة الهاتف خارج المنزل (بيانات 4G/5G) عبر حساب NextDNS.
+                  تعمل المراقبة محلياً 100% داخل شبكة المنزل دون أي خدمة سحابية خارجية
                 </p>
               </div>
-              <span id="nextdns-status-pill" class="pill pill-neutral">غير مربوط</span>
             </div>
-
-            <form id="nextdns-config-form" class="stack-form">
-              <div class="two-col-grid">
-                <div>
-                  <label for="nextdns-profile-id" class="field-label">Profile ID</label>
-                  <input id="nextdns-profile-id" type="text" class="input ltr-input" placeholder="مثال: a1b2c3" autocomplete="off" />
-                </div>
-                <div>
-                  <label for="nextdns-api-key" class="field-label">API Key</label>
-                  <input id="nextdns-api-key" type="password" class="input ltr-input" placeholder="مفتاح API من إعدادات الحساب" autocomplete="off" />
-                </div>
-              </div>
-              <div class="card-actions" style="margin-top: 8px;">
-                <button type="submit" id="save-nextdns-btn" class="btn btn-outline">حفظ NextDNS</button>
-              </div>
-            </form>
+            <div class="info-callout" style="margin-top: 0;">
+              1) أدخل اسم المستخدم وكلمة المرور لـ <strong>AdGuard Home</strong> في البطاقة المجاورة واضغط <strong>"حفظ والاتصال محلياً"</strong>.<br />
+              2) ضع عنوان IP هذا الكمبيوتر في خانة <strong>Primary DNS</strong> داخل إعدادات الراوتر (<code class="ltr-text">LAN / DHCP Server</code>).<br />
+              3) ستظهر كل المواقع والنطاقات التي تفتحها جميع الأجهزة على الشبكة هنا لحظياً مع حالة الحجب.
+            </div>
           </article>
         </div>
 
@@ -471,16 +459,6 @@
             </div>
 
             <div class="preset-list">
-              <div class="preset-item">
-                <div>
-                  <div class="preset-title">NextDNS (الأفضل للرقابة + سجل الزيارات)</div>
-                  <div class="preset-desc">يتيح لك رؤية سجل المواقع التي يزورها أو يحاول زيارتها كل جهاز وحجب المحتوى الإباحي.</div>
-                </div>
-                <a href="https://my.nextdns.io" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
-                  إنشاء حساب
-                </a>
-              </div>
-
               <div class="preset-item">
                 <div>
                   <div class="preset-title">Cloudflare for Families (حجب فوري)</div>
@@ -570,13 +548,13 @@
                   <h4>2. من سجل الراوتر نفسه (<span class="ltr-text">Web History / Logs</span>)</h4>
                   <p>
                     افتح صفحة الراوتر (<code class="ltr-text">192.168.1.1</code> أو <code class="ltr-text">192.168.0.1</code>) وابحث عن <strong>Traffic Analyzer / Web History / System Log</strong>. <br />
-                    <em>ملاحظة:</em> بسبب تشفير HTTPS، معظم الراوترات العادية تعرض النطاق الرئيسي فقط أو لا تسجله، لذا يبقى AdGuard Home أو NextDNS أدق.
+                    <em>ملاحظة:</em> بسبب تشفير HTTPS، معظم الراوترات العادية تعرض النطاق الرئيسي فقط أو لا تسجله، لذا يبقى AdGuard Home المحلي أدق.
                   </p>
                 </div>
                 <div class="os-card">
                   <h4>3. عند استخدام بيانات الهاتف (4G/5G)</h4>
                   <p>
-                    لا يرى الراوتر أو الشبكة المحلية ما يُفتح على بيانات الهاتف أو عند تفعيل VPN؛ لذلك يُنصح بتفعيل <strong>Google Family Link</strong> (أندرويد) أو <strong>Screen Time</strong> (آيفون) أو <strong>NextDNS</strong>.
+                    لا يرى الراوتر أو الشبكة المحلية ما يُفتح على بيانات الهاتف أو عند تفعيل VPN؛ لذلك يُنصح بتفعيل <strong>Google Family Link</strong> (أندرويد) أو <strong>Screen Time</strong> (آيفون).
                   </p>
                 </div>
               </div>
@@ -600,7 +578,7 @@
                 <li>ادخل إلى صفحة الراوتر (غالباً <code class="ltr-text">192.168.1.1</code> أو <code class="ltr-text">192.168.100.1</code>).</li>
                 <li>ابحث عن قائمة <strong>Security</strong> ← <strong>Parental Control</strong> أو <strong>URL Filter</strong>.</li>
                 <li>يمكنك تقييد جهاز محدد عبر عنوان الـ <strong>MAC</strong> وتحديد أوقات استخدام الإنترنت أو حجب روابط معينة.</li>
-                <li>من قائمة <strong>LAN ← DHCP Server Configuration</strong> قم بتغيير Primary DNS إلى خادم عائلي مثل NextDNS أو <code class="ltr-text">1.1.1.3</code>.</li>
+                <li>من قائمة <strong>LAN ← DHCP Server Configuration</strong> قم بتغيير Primary DNS إلى عنوان كمبيوترك (AdGuard Home) أو <code class="ltr-text">1.1.1.3</code>.</li>
                 <li>تحقق من قسم <strong>System Tools ← System Log</strong> أو <strong>Traffic Statistics</strong> لمعرفة النشاط المتاح في طراز راوترك.</li>
               </ol>
             </div>

@@ -33,7 +33,6 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data"
 LABELS_FILE = DATA_DIR / "device_labels.json"
-NEXTDNS_FILE = DATA_DIR / "nextdns_config.json"
 ADGUARD_FILE = DATA_DIR / "adguard_config.json"
 LICENSE_FILE = DATA_DIR / "license.json"
 ROUTER_CONFIG_FILE = DATA_DIR / "router_config.json"
@@ -54,8 +53,6 @@ KNOWN_DNS: dict[str, tuple[str, str, bool]] = {
     "185.228.168.168": ("CleanBrowsing Family Filter", "family", True),
     "185.228.169.168": ("CleanBrowsing Family Filter", "family", True),
     "76.76.2.4": ("Control D Family", "family", True),
-    "45.90.28.0": ("NextDNS", "custom_filter", True),
-    "45.90.30.0": ("NextDNS", "custom_filter", True),
     "8.8.8.8": ("Google Public DNS (بدون حجب)", "unfiltered", False),
     "8.8.4.4": ("Google Public DNS (بدون حجب)", "unfiltered", False),
     "1.1.1.1": ("Cloudflare Public DNS (بدون حجب)", "unfiltered", False),
@@ -414,7 +411,7 @@ def get_network_overview() -> dict[str, Any]:
     else:
         protection_level = "unprotected"
         protection_summary = (
-            "لم يتم اكتشاف DNS عائلي. يُنصح بتفعيل NextDNS أو Cloudflare Family."
+            "لم يتم اكتشاف DNS عائلي. يُنصح بتفعيل AdGuard Home المحلي أو Cloudflare Family."
         )
 
     router_probe = _probe_router(gateway_ip)
@@ -434,10 +431,7 @@ def get_network_overview() -> dict[str, Any]:
         recommendations.append("شبكتك لا تستخدم فلترة عائلية؛ فعّل AdGuard Home المحلي أو 1.1.1.3.")
 
     adguard_cfg = _load_adguard_config()
-    nextdns_cfg = _load_nextdns_config()
     if adguard_cfg.get("url"):
-        score += 20
-    elif nextdns_cfg.get("profile_id") and nextdns_cfg.get("api_key"):
         score += 20
     else:
         recommendations.append("اربط AdGuard Home المحلي في تبويب 'سجل النطاقات المباشر' لمتابعة كل الأجهزة.")
@@ -630,32 +624,6 @@ def test_domain_filtering(domain: str) -> dict[str, Any]:
     }
 
 
-def _load_nextdns_config() -> dict[str, str]:
-    """Load saved NextDNS profile_id and api_key."""
-    if not NEXTDNS_FILE.exists():
-        return {"profile_id": "", "api_key": ""}
-    try:
-        data = json.loads(NEXTDNS_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            return {
-                "profile_id": str(data.get("profile_id", "")).strip(),
-                "api_key": str(data.get("api_key", "")).strip(),
-            }
-    except (OSError, json.JSONDecodeError):
-        pass
-    return {"profile_id": "", "api_key": ""}
-
-
-def _save_nextdns_config(profile_id: str, api_key: str) -> dict[str, str]:
-    """Persist NextDNS credentials locally."""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    pid = re.sub(r"[^a-zA-Z0-9_-]", "", profile_id.strip())[:32]
-    key = api_key.strip()[:128]
-    cfg = {"profile_id": pid, "api_key": key}
-    NEXTDNS_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    return cfg
-
-
 def get_local_dns_cache(limit: int = 80) -> list[dict[str, Any]]:
     """Read Windows local DNS resolver cache via `ipconfig /displaydns`."""
     creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -697,42 +665,6 @@ def get_local_dns_cache(limit: int = 80) -> list[dict[str, Any]]:
                     if len(entries) >= limit:
                         break
     return entries
-
-
-def fetch_nextdns_logs(limit: int = 50) -> dict[str, Any]:
-    """Fetch real-time DNS logs from NextDNS API if configured."""
-    cfg = _load_nextdns_config()
-    pid, key = cfg["profile_id"], cfg["api_key"]
-    if not pid or not key:
-        return {"configured": False, "logs": [], "error": None}
-
-    url = f"https://api.nextdns.io/profiles/{pid}/logs?limit={limit}"
-    req = urllib.request.Request(
-        url,
-        headers={"X-Api-Key": key, "User-Agent": "RouterParentalGuard/1.0"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-            rows = payload.get("data", [])
-            logs = []
-            for r in rows:
-                dev = r.get("device") or {}
-                logs.append(
-                    {
-                        "domain": r.get("domain", ""),
-                        "root": r.get("root", ""),
-                        "status": r.get("status", "default"),
-                        "protocol": r.get("protocol", ""),
-                        "device": dev.get("name") or dev.get("model") or r.get("clientIp") or "جهاز غير مسمى",
-                        "timestamp": r.get("timestamp", ""),
-                    }
-                )
-            return {"configured": True, "logs": logs, "error": None}
-    except urllib.error.HTTPError as exc:
-        return {"configured": True, "logs": [], "error": f"خطأ من NextDNS ({exc.code}) — تحقق من المعرف ومفتاح API."}
-    except Exception as exc:
-        return {"configured": True, "logs": [], "error": f"تعذر الاتصال بـ NextDNS: {exc}"}
 
 
 def _load_adguard_config() -> dict[str, str]:
@@ -999,14 +931,12 @@ def _validate_and_save_license(raw_key: str) -> dict[str, Any]:
 
 
 def get_live_domains_snapshot() -> dict[str, Any]:
-    """Combine local AdGuard Home logs, NextDNS logs, and local PC DNS cache."""
+    """Combine local AdGuard Home logs and local PC DNS cache."""
     adguard = fetch_adguard_logs(limit=50)
-    nextdns = fetch_nextdns_logs(limit=50)
     local_cache = get_local_dns_cache(limit=60)
     return {
         "timestamp": int(time.time()),
         "adguard": adguard,
-        "nextdns": nextdns,
         "local_cache": local_cache,
     }
 
@@ -1108,14 +1038,6 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                     {"error": f"تعذر جلب النطاقات المباشرة: {exc}"},
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-        elif path == "/api/nextdns/config":
-            cfg = _load_nextdns_config()
-            self._send_json(
-                {
-                    "profile_id": cfg["profile_id"],
-                    "has_api_key": bool(cfg["api_key"]),
-                }
-            )
         elif path == "/api/adguard/config":
             cfg = _load_adguard_config()
             self._send_json(
@@ -1215,29 +1137,6 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                     {"error": f"تعذر حفظ التسمية: {exc}"},
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-        elif path == "/api/nextdns/config":
-            try:
-                body = self._read_json_body()
-                pid = str(body.get("profile_id", ""))
-                key = str(body.get("api_key", ""))
-                existing = _load_nextdns_config()
-                if not key and pid and existing["api_key"]:
-                    key = existing["api_key"]
-                saved = _save_nextdns_config(pid, key)
-                self._send_json(
-                    {
-                        "ok": True,
-                        "profile_id": saved["profile_id"],
-                        "has_api_key": bool(saved["api_key"]),
-                    }
-                )
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
-            except Exception as exc:
-                self._send_json(
-                    {"error": f"تعذر حفظ إعدادات NextDNS: {exc}"},
-                    HTTPStatus.INTERNAL_SERVER_ERROR,
-                )
         elif path == "/api/adguard/config":
             try:
                 body = self._read_json_body()
@@ -1329,14 +1228,6 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                     {"error": f"تعذر جلب النطاقات المباشرة: {exc}"},
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-        elif path == "/api/nextdns/config":
-            cfg = _load_nextdns_config()
-            self._send_json(
-                {
-                    "profile_id": cfg["profile_id"],
-                    "has_api_key": bool(cfg["api_key"]),
-                }
-            )
         elif path == "/api/adguard/config":
             cfg = _load_adguard_config()
             self._send_json(

@@ -114,17 +114,12 @@ class TestRouterGuardHTTP(unittest.TestCase):
         self.assertIn("system_dns", res)
         self.assertIn("cloudflare_family", res)
 
-    def test_live_domains_and_nextdns_config(self) -> None:
+    def test_live_domains_and_adguard_config(self) -> None:
         status, snap = self._get_json("/api/live/domains")
         self.assertEqual(status, 200)
         self.assertIn("adguard", snap)
-        self.assertIn("nextdns", snap)
         self.assertIn("local_cache", snap)
         self.assertIsInstance(snap["local_cache"], list)
-
-        c_status, cfg = self._get_json("/api/nextdns/config")
-        self.assertEqual(c_status, 200)
-        self.assertIn("profile_id", cfg)
 
         a_status, ag_cfg = self._get_json("/api/adguard/config")
         self.assertEqual(a_status, 200)
