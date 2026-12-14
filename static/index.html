@@ -286,6 +286,33 @@
                 نسخ عنوان الراوتر
               </button>
             </div>
+
+            <!-- Router Auto-Login Credentials Form -->
+            <form id="router-auth-form" class="stack-form" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span class="field-label" style="margin: 0;">بيانات الدخول التلقائي للراوتر</span>
+                <span id="router-auth-pill" class="pill pill-neutral">غير متصل تلقائياً</span>
+              </div>
+              <div class="two-col-grid">
+                <div>
+                  <label for="router-user-input" class="field-label">اسم المستخدم (User)</label>
+                  <input id="router-user-input" type="text" class="input ltr-input" placeholder="root" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="router-pass-input" class="field-label">كلمة المرور (Password)</label>
+                  <input id="router-pass-input" type="password" class="input ltr-input" placeholder="••••••" autocomplete="off" />
+                </div>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-secondary); cursor: pointer;">
+                <input id="router-auto-connect" type="checkbox" checked />
+                <span>تفعيل الاتصال التلقائي عند تشغيل البرنامج</span>
+              </label>
+              <div class="card-actions" style="margin-top: 4px;">
+                <button type="submit" id="save-router-auth-btn" class="btn btn-sm btn-primary">حفظ واتصال تلقائي</button>
+                <button type="button" id="test-router-auth-btn" class="btn btn-sm btn-outline">اختبار الدخول الآن</button>
+              </div>
+              <div id="router-auth-status" class="kpi-meta" hidden></div>
+            </form>
           </article>
 
           <article class="card">
@@ -540,7 +567,7 @@
                   </p>
                 </div>
                 <div class="os-card">
-                  <h4>2. من سجل الراوتر نفسه (Web History / Logs)</h4>
+                  <h4>2. من سجل الراوتر نفسه (<span class="ltr-text">Web History / Logs</span>)</h4>
                   <p>
                     افتح صفحة الراوتر (<code class="ltr-text">192.168.1.1</code> أو <code class="ltr-text">192.168.0.1</code>) وابحث عن <strong>Traffic Analyzer / Web History / System Log</strong>. <br />
                     <em>ملاحظة:</em> بسبب تشفير HTTPS، معظم الراوترات العادية تعرض النطاق الرئيسي فقط أو لا تسجله، لذا يبقى AdGuard Home أو NextDNS أدق.

@@ -9,6 +9,7 @@ and connected device discovery for parental control setup.
 from __future__ import annotations
 
 import base64
+import http.cookiejar
 import ipaddress
 import json
 import os
@@ -21,6 +22,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +36,7 @@ LABELS_FILE = DATA_DIR / "device_labels.json"
 NEXTDNS_FILE = DATA_DIR / "nextdns_config.json"
 ADGUARD_FILE = DATA_DIR / "adguard_config.json"
 LICENSE_FILE = DATA_DIR / "license.json"
+ROUTER_CONFIG_FILE = DATA_DIR / "router_config.json"
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = int(os.environ.get("RPG_PORT", "5055"))
@@ -820,6 +823,152 @@ def fetch_adguard_logs(limit: int = 50) -> dict[str, Any]:
         }
 
 
+def _load_router_config() -> dict[str, Any]:
+    """Load saved local router login credentials (never exposed in full)."""
+    if not ROUTER_CONFIG_FILE.exists():
+        return {
+            "router_ip": "",
+            "username": "",
+            "password": "",
+            "auto_connect": True,
+        }
+    try:
+        data = json.loads(ROUTER_CONFIG_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return {
+                "router_ip": str(data.get("router_ip", "")).strip(),
+                "username": str(data.get("username", "")).strip(),
+                "password": str(data.get("password", "")),
+                "auto_connect": bool(data.get("auto_connect", True)),
+            }
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"router_ip": "", "username": "", "password": "", "auto_connect": True}
+
+
+def _save_router_config(
+    router_ip: str, username: str, password: str, auto_connect: bool
+) -> dict[str, Any]:
+    """Persist router login credentials locally in data/router_config.json."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    ip_clean = router_ip.strip()
+    if ip_clean:
+        ipaddress.IPv4Address(ip_clean)
+    cfg = {
+        "router_ip": ip_clean,
+        "username": username.strip()[:64],
+        "password": password[:128],
+        "auto_connect": bool(auto_connect),
+    }
+    ROUTER_CONFIG_FILE.write_text(
+        json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return cfg
+
+
+def connect_and_inspect_router(gateway_ip: str | None = None) -> dict[str, Any]:
+    """Authenticate to the local router using saved credentials (Huawei ONT / Basic)."""
+    cfg = _load_router_config()
+    target_ip = cfg["router_ip"] or gateway_ip
+    username = cfg["username"]
+    password = cfg["password"]
+
+    if not target_ip:
+        return {"connected": False, "message": "لم يتم تحديد عنوان الراوتر."}
+    if not username or not password:
+        return {
+            "connected": False,
+            "message": "أدخل اسم المستخدم وكلمة المرور للراوتر لتفعيل الاتصال التلقائي.",
+        }
+
+    base_url = f"http://{target_ip}"
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+
+    # 1. Try Huawei ONT login flow (POST /asp/GetRandCount.asp -> POST /login.cgi)
+    try:
+        rand_req = urllib.request.Request(
+            f"{base_url}/asp/GetRandCount.asp",
+            data=b"",
+            method="POST",
+            headers={"User-Agent": "RouterParentalGuard/1.0"},
+        )
+        with opener.open(rand_req, timeout=3) as r:
+            rand_text = r.read(512).decode("utf-8-sig", errors="replace").strip()
+        if rand_text and "<html" not in rand_text.lower() and len(rand_text) <= 64:
+            pw_b64 = base64.b64encode(password.encode("utf-8")).decode("ascii")
+            form_data = urllib.parse.urlencode(
+                {
+                    "UserName": username,
+                    "PassWord": pw_b64,
+                    "Language": "english",
+                    "x.X_HW_Token": rand_text,
+                }
+            ).encode("utf-8")
+            login_req = urllib.request.Request(
+                f"{base_url}/login.cgi",
+                data=form_data,
+                method="POST",
+                headers={
+                    "User-Agent": "RouterParentalGuard/1.0",
+                    "Referer": f"{base_url}/",
+                    "Cookie": f"Cookie=body:Language:english:id=-1",
+                },
+            )
+            with opener.open(login_req, timeout=4) as lresp:
+                lbody = lresp.read(4096).decode("utf-8", errors="replace")
+            has_session = any("Cookie" in c.name or "Session" in c.name for c in cj)
+            if has_session or "index.asp" in lbody or "menu.asp" in lbody:
+                return {
+                    "connected": True,
+                    "router_type": "Huawei ONT",
+                    "target_ip": target_ip,
+                    "message": f"تم تسجيل الدخول التلقائي بنجاح إلى راوتر Huawei ({target_ip}).",
+                }
+            return {
+                "connected": False,
+                "router_type": "Huawei ONT",
+                "target_ip": target_ip,
+                "message": "تم الوصول لراوتر Huawei لكن لم يُقبل اسم المستخدم أو كلمة المرور.",
+            }
+    except Exception:
+        pass
+
+    # 2. Fallback: HTTP Basic Auth
+    try:
+        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        req = urllib.request.Request(
+            base_url,
+            headers={
+                "Authorization": f"Basic {token}",
+                "User-Agent": "RouterParentalGuard/1.0",
+            },
+        )
+        with opener.open(req, timeout=3) as resp:
+            if resp.status == 200:
+                return {
+                    "connected": True,
+                    "router_type": "Standard Router",
+                    "target_ip": target_ip,
+                    "message": f"تم الاتصال بنجاح بالراوتر ({target_ip}).",
+                }
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return {
+                "connected": False,
+                "target_ip": target_ip,
+                "message": "بيانات الدخول غير صحيحة (401/403).",
+            }
+    except Exception:
+        pass
+
+    return {
+        "connected": False,
+        "target_ip": target_ip,
+        "message": "تعذر تسجيل الدخول التلقائي؛ استخدم زر 'فتح صفحة الراوتر الآن' للدخول يدوياً.",
+    }
+
+
 def _load_license() -> dict[str, Any]:
     """Load saved commercial license state (defaults to Trial/Starter)."""
     if LICENSE_FILE.exists():
@@ -919,6 +1068,16 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "logo.png", "image/png")
         elif path == "/api/license":
             self._send_json(_load_license())
+        elif path == "/api/router/config":
+            cfg = _load_router_config()
+            self._send_json(
+                {
+                    "router_ip": cfg["router_ip"],
+                    "username": cfg["username"],
+                    "has_password": bool(cfg["password"]),
+                    "auto_connect": cfg["auto_connect"],
+                }
+            )
         elif path == "/api/health":
             self._send_json({"status": "ok", "version": "1.0.0"})
         elif path == "/api/network/overview":
@@ -1102,6 +1261,45 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(
                     {"error": f"تعذر حفظ إعدادات AdGuard Home: {exc}"},
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+        elif path == "/api/router/config":
+            try:
+                body = self._read_json_body()
+                rip = str(body.get("router_ip", ""))
+                user = str(body.get("username", ""))
+                pw = str(body.get("password", ""))
+                auto = bool(body.get("auto_connect", True))
+                existing = _load_router_config()
+                if not pw and existing["password"]:
+                    pw = existing["password"]
+                saved = _save_router_config(rip, user, pw, auto)
+                self._send_json(
+                    {
+                        "ok": True,
+                        "router_ip": saved["router_ip"],
+                        "username": saved["username"],
+                        "has_password": bool(saved["password"]),
+                        "auto_connect": saved["auto_connect"],
+                    }
+                )
+            except ValueError as exc:
+                self._send_json(
+                    {"error": f"عنوان IP غير صالح: {exc}"}, HTTPStatus.BAD_REQUEST
+                )
+            except Exception as exc:
+                self._send_json(
+                    {"error": f"تعذر حفظ بيانات الراوتر: {exc}"},
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
+        elif path == "/api/router/connect":
+            try:
+                overview = get_network_overview()
+                result = connect_and_inspect_router(overview.get("gateway_ip"))
+                self._send_json(result)
+            except Exception as exc:
+                self._send_json(
+                    {"connected": False, "message": f"خطأ أثناء الاتصال: {exc}"},
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
         elif path == "/api/license":

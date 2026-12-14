@@ -160,6 +160,13 @@ class TestRouterGuardHTTP(unittest.TestCase):
             urllib.request.urlopen(bad_req, timeout=5)
         self.assertEqual(ctx.exception.code, 400)
 
+    def test_router_config_endpoint(self) -> None:
+        status, cfg = self._get_json("/api/router/config")
+        self.assertEqual(status, 200)
+        self.assertIn("username", cfg)
+        self.assertIn("has_password", cfg)
+        self.assertIn("auto_connect", cfg)
+
     def test_device_label_validation(self) -> None:
         url = f"http://127.0.0.1:{self.port}/api/network/devices/label"
         req = urllib.request.Request(

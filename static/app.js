@@ -810,6 +810,91 @@
     };
   }
 
+  function initRouterAuth() {
+    const form = $("#router-auth-form");
+    const userInput = $("#router-user-input");
+    const passInput = $("#router-pass-input");
+    const autoCheck = $("#router-auto-connect");
+    const saveBtn = $("#save-router-auth-btn");
+    const testBtn = $("#test-router-auth-btn");
+    const pill = $("#router-auth-pill");
+    const statusEl = $("#router-auth-status");
+    if (!form) return;
+
+    async function runRouterConnect(silent = false) {
+      if (testBtn) testBtn.disabled = true;
+      if (pill) {
+        pill.className = "pill pill-neutral";
+        pill.textContent = "جاري الاتصال...";
+      }
+      try {
+        const res = await fetch("/api/router/connect", { method: "POST" });
+        const data = await res.json();
+        if (data.connected) {
+          pill.className = "pill pill-success";
+          pill.textContent = `متصل تلقائياً (${data.router_type || "Router"})`;
+          statusEl.hidden = false;
+          statusEl.textContent = data.message;
+          if (!silent) showToast(data.message);
+        } else {
+          pill.className = "pill pill-warning";
+          pill.textContent = "غير متصل";
+          statusEl.hidden = false;
+          statusEl.textContent = data.message || "تعذر الاتصال التلقائي بالراوتر.";
+          if (!silent) showToast(statusEl.textContent);
+        }
+      } catch {
+        pill.className = "pill pill-danger";
+        pill.textContent = "خطأ في الاتصال";
+      } finally {
+        if (testBtn) testBtn.disabled = false;
+      }
+    }
+
+    fetch("/api/router/config")
+      .then((r) => r.json())
+      .then((cfg) => {
+        if (cfg.username) userInput.value = cfg.username;
+        if (cfg.has_password) passInput.placeholder = "•••••••• (محفوظ)";
+        autoCheck.checked = Boolean(cfg.auto_connect);
+        if (cfg.auto_connect && cfg.username && cfg.has_password) {
+          runRouterConnect(true);
+        }
+      })
+      .catch(() => {});
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      try {
+        const res = await fetch("/api/router/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            router_ip: state.overview?.gateway_ip || "",
+            username: userInput.value.trim(),
+            password: passInput.value,
+            auto_connect: autoCheck.checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "فشل الحفظ");
+        showToast("تم حفظ بيانات الراوتر وتفعيل الاتصال التلقائي");
+        if (autoCheck.checked) {
+          await runRouterConnect(false);
+        }
+      } catch (err) {
+        showToast(err.message || "تعذر الحفظ");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    if (testBtn) {
+      testBtn.addEventListener("click", () => runRouterConnect(false));
+    }
+  }
+
   function initLicense() {
     const form = $("#license-form");
     const keyInput = $("#license-key-input");
@@ -865,6 +950,7 @@
     initDnsTester();
     initAdGuardConfig();
     initNextDnsConfig();
+    initRouterAuth();
     initLicense();
 
     const printBtn = $("#print-report-btn");
