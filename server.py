@@ -1172,7 +1172,14 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
+        self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
+
+        try:
+            self.wfile.write(b": connected\n\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
 
         last_sig: tuple[Any, ...] | None = None
         tick = 0
@@ -1187,28 +1194,36 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                 )
                 if sig != last_sig:
                     last_sig = sig
-                    overview = get_network_overview()
-                    devices = get_connected_devices(
-                        overview.get("gateway_ip"), overview.get("local_ip")
-                    )
-                    if not self._send_sse(
-                        "network_changed",
-                        {"overview": overview, "devices": devices},
-                    ):
-                        break
+                    try:
+                        overview = get_network_overview()
+                        devices = get_connected_devices(
+                            overview.get("gateway_ip"), overview.get("local_ip")
+                        )
+                        if not self._send_sse(
+                            "network_changed",
+                            {"overview": overview, "devices": devices},
+                        ):
+                            break
+                    except Exception:
+                        pass
 
                 if tick % 2 == 0:
-                    snapshot = get_live_domains_snapshot()
-                    if not self._send_sse("domains_update", snapshot):
-                        break
+                    try:
+                        snapshot = get_live_domains_snapshot()
+                        if not self._send_sse("domains_update", snapshot):
+                            break
+                    except Exception:
+                        pass
                 else:
                     if not self._send_sse("heartbeat", {"ts": int(time.time())}):
                         break
 
                 tick += 1
                 time.sleep(3)
-            except Exception:
+            except (BrokenPipeError, ConnectionResetError, OSError):
                 break
+            except Exception:
+                time.sleep(3)
 
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
@@ -1367,7 +1382,14 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
+        self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
+
+        try:
+            self.wfile.write(b": connected\n\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
 
         last_sig: tuple[Any, ...] | None = None
         tick = 0
@@ -1382,28 +1404,36 @@ class GuardRequestHandler(BaseHTTPRequestHandler):
                 )
                 if sig != last_sig:
                     last_sig = sig
-                    overview = get_network_overview()
-                    devices = get_connected_devices(
-                        overview.get("gateway_ip"), overview.get("local_ip")
-                    )
-                    if not self._send_sse(
-                        "network_changed",
-                        {"overview": overview, "devices": devices},
-                    ):
-                        break
+                    try:
+                        overview = get_network_overview()
+                        devices = get_connected_devices(
+                            overview.get("gateway_ip"), overview.get("local_ip")
+                        )
+                        if not self._send_sse(
+                            "network_changed",
+                            {"overview": overview, "devices": devices},
+                        ):
+                            break
+                    except Exception:
+                        pass
 
                 if tick % 2 == 0:
-                    snapshot = get_live_domains_snapshot()
-                    if not self._send_sse("domains_update", snapshot):
-                        break
+                    try:
+                        snapshot = get_live_domains_snapshot()
+                        if not self._send_sse("domains_update", snapshot):
+                            break
+                    except Exception:
+                        pass
                 else:
                     if not self._send_sse("heartbeat", {"ts": int(time.time())}):
                         break
 
                 tick += 1
                 time.sleep(3)
-            except Exception:
+            except (BrokenPipeError, ConnectionResetError, OSError):
                 break
+            except Exception:
+                time.sleep(3)
 
 
 def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
