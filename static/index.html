@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetShield Family Pro | حارس الشبكة العائلي</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+      <button
+        type="button"
+        id="menu-toggle-btn"
+        class="icon-btn"
+        aria-label="فتح القائمة"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="brand-compact">
+        <span class="brand-dot"></span>
+        <span>حارس الشبكة العائلي</span>
+      </div>
+      <button
+        type="button"
+        class="icon-btn theme-toggle-btn"
+        aria-label="تبديل المظهر"
+        title="تبديل المظهر الفاتح/الداكن"
+      >
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke-linecap="round" />
+        </svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Backdrop for mobile drawer -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V6l7-3z" stroke-linejoin="round" />
+              <path d="M9.5 12.5l2 2 3.5-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">NetShield Family</h1>
+            <p class="brand-subtitle">حارس الشبكة العائلي Pro</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-section="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>نظرة عامة والراوتر</span>
+        </button>
+
+        <button type="button" class="nav-item" data-section="live-domains">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>سجل النطاقات المباشر</span>
+          <span id="nav-live-count" class="nav-badge">--</span>
+        </button>
+
+        <button type="button" class="nav-item" data-section="dns-lab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+          <span>فحص الـ DNS والحجب</span>
+        </button>
+
+        <button type="button" class="nav-item" data-section="devices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="12" rx="2" />
+            <path d="M8 20h8M12 16v4" stroke-linecap="round" />
+          </svg>
+          <span>الأجهزة المتصلة</span>
+          <span id="nav-device-count" class="nav-badge">--</span>
+        </button>
+
+        <button type="button" class="nav-item" data-section="guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span>دليل إعداد الراوتر</span>
+        </button>
+
+        <button type="button" class="nav-item" data-section="license">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l3 6 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.9 3 1.1-6.5L2.5 8.9 9 8l3-6z" stroke-linejoin="round" />
+          </svg>
+          <span>التفعيل والترخيص</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button
+          type="button"
+          class="btn btn-ghost btn-full theme-toggle-btn"
+          aria-label="تبديل المظهر"
+        >
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke-linecap="round" />
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="theme-label">المظهر الداكن</span>
+        </button>
+        <button
+          type="button"
+          id="shutdown-app-btn"
+          class="btn btn-danger-ghost btn-full"
+        >
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>إغلاق البرنامج</span>
+        </button>
+        <p class="privacy-note">
+          فحص محلي آمن 100% — لا يتم إرسال أي بيانات لخوادم خارجية.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Action Bar -->
+      <div class="page-header">
+        <div>
+          <h2 id="page-title" class="page-title">نظرة عامة على الشبكة والراوتر</h2>
+          <p id="page-subtitle" class="page-subtitle">
+            تحليل فوري لبوابة الراوتر، خوادم الـ DNS، ومستوى الحماية العائلية على شبكتك الحالية.
+          </p>
+        </div>
+        <div class="header-actions">
+          <span id="live-sync-pill" class="pill pill-success live-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="live-sync-text">مزامنة لحظية نشطة</span>
+          </span>
+          <button type="button" id="print-report-btn" class="btn btn-outline">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" stroke-linecap="round" stroke-linejoin="round" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>تصدير تقرير PDF</span>
+          </button>
+          <button type="button" id="rescan-btn" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 4v6h-6M1 20v-6h6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>إعادة فحص الشبكة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="global-error" class="alert alert-danger" hidden role="alert">
+        <div class="alert-content">
+          <strong>تعذر إتمام الفحص:</strong>
+          <span id="global-error-msg"></span>
+        </div>
+        <button type="button" id="retry-overview-btn" class="btn btn-sm btn-outline">
+          إعادة المحاولة
+        </button>
+      </div>
+
+      <!-- SECTION 1: OVERVIEW -->
+      <section id="section-overview" class="content-section active">
+        <!-- Safety Score Banner -->
+        <article class="card safety-hero" style="margin-bottom: 16px;">
+          <div class="safety-hero-top">
+            <div>
+              <div class="kpi-label">مؤشر أمان الشبكة العائلي</div>
+              <div class="safety-score-row">
+                <span id="safety-score-val" class="safety-score-num">--</span>
+                <span class="safety-score-max">/ 100</span>
+                <span id="safety-score-label" class="pill pill-neutral">جاري التقييم...</span>
+              </div>
+            </div>
+            <div class="safety-bar-wrap" aria-hidden="true">
+              <div id="safety-bar-fill" class="safety-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <ul id="safety-recommendations" class="recommendations-list" hidden></ul>
+        </article>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid" id="kpi-grid">
+          <!-- Skeletons shown initially -->
+          <article class="card kpi-card">
+            <div class="kpi-label">بوابة الراوتر (Gateway)</div>
+            <div id="kpi-gateway" class="kpi-value ltr-text">
+              <span class="skeleton skeleton-text"></span>
+            </div>
+            <div id="kpi-router-brand" class="kpi-meta">
+              <span class="skeleton skeleton-sm"></span>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-label">حالة الحماية العائلية (DNS)</div>
+            <div id="kpi-protection-badge" class="kpi-value">
+              <span class="skeleton skeleton-text"></span>
+            </div>
+            <div id="kpi-protection-meta" class="kpi-meta">
+              <span class="skeleton skeleton-sm"></span>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-label">الأجهزة المكتشفة</div>
+            <div id="kpi-devices" class="kpi-value">
+              <span class="skeleton skeleton-text"></span>
+            </div>
+            <div class="kpi-meta">متصلة على نفس الشبكة المحلية</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-label">واجهة الشبكة المحلية</div>
+            <div id="kpi-interface" class="kpi-value">
+              <span class="skeleton skeleton-text"></span>
+            </div>
+            <div id="kpi-local-ip" class="kpi-meta ltr-text">
+              <span class="skeleton skeleton-sm"></span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Router Status & Quick Actions -->
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">حالة صفحة إعدادات الراوتر</h3>
+                <p class="card-desc">التحقق من إمكانية الوصول للراوتر لفتح الرقابة الأبوية أو السجلات</p>
+              </div>
+              <span id="router-reach-pill" class="pill pill-neutral">جاري الفحص...</span>
+            </div>
+
+            <div id="router-details-body" class="details-list">
+              <div class="skeleton skeleton-block"></div>
+            </div>
+
+            <div class="card-actions">
+              <a
+                id="open-router-btn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary disabled"
+                aria-disabled="true"
+              >
+                <span>فتح صفحة الراوتر الآن</span>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke-linecap="round" />
+                  <path d="M15 3h6v6M10 14L21 3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <button type="button" id="copy-gateway-btn" class="btn btn-outline">
+                نسخ عنوان الراوتر
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">خوادم الـ DNS النشطة حالياً</h3>
+                <p class="card-desc">تُحدد هذه الخوادم ما إذا كانت المواقع الإباحية محجوبة أم لا</p>
+              </div>
+            </div>
+
+            <div id="dns-list-body" class="dns-list">
+              <div class="skeleton skeleton-block"></div>
+            </div>
+
+            <div class="info-callout">
+              <strong>ملاحظة حول تشفير HTTPS:</strong>
+              بسبب تشفير المواقع (HTTPS)، معظم الراوترات العادية لا تسجل تفاصيل الصفحات بل اسم النطاق فقط أو لا تسجله أصلاً. لذا يُنصح بتفعيل
+              <strong>NextDNS</strong> أو <strong>Cloudflare Family</strong> مع الرقابة على جهاز الابن.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 1.5: LIVE DOMAINS FEED -->
+      <section id="section-live-domains" class="content-section" hidden>
+        <div class="two-col-grid" style="margin-bottom: 24px;">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">ربط AdGuard Home المحلي (100% محلي دون إنترنت خارجي)</h3>
+                <p class="card-desc">
+                  يشتغل على جهازك داخل شبكة المنزل دون أي حساب خارجي، ويعرض سجل كل الأجهزة المتصلة بالراوتر لحظياً.
+                </p>
+              </div>
+              <span id="adguard-status-pill" class="pill pill-neutral">غير مربوط</span>
+            </div>
+
+            <form id="adguard-config-form" class="stack-form">
+              <div>
+                <label for="adguard-url" class="field-label">رابط AdGuard Home المحلي</label>
+                <input id="adguard-url" type="text" class="input ltr-input" placeholder="http://127.0.0.1:3000" autocomplete="off" />
+              </div>
+              <div class="two-col-grid">
+                <div>
+                  <label for="adguard-username" class="field-label">اسم المستخدم (اختياري)</label>
+                  <input id="adguard-username" type="text" class="input ltr-input" placeholder="admin" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="adguard-password" class="field-label">كلمة المرور (اختياري)</label>
+                  <input id="adguard-password" type="password" class="input ltr-input" placeholder="••••••" autocomplete="off" />
+                </div>
+              </div>
+              <div class="card-actions" style="margin-top: 8px;">
+                <button type="submit" id="save-adguard-btn" class="btn btn-primary">حفظ والاتصال محلياً</button>
+                <a href="https://github.com/AdguardTeam/AdGuardHome/releases" target="_blank" rel="noopener noreferrer" class="btn btn-outline">تنزيل AdGuard Home</a>
+              </div>
+            </form>
+
+            <div class="info-callout">
+              <strong>خطوات التشغيل المحلي:</strong>
+              1) شغّل AdGuard Home على هذا الكمبيوتر.
+              2) ضع IP جهازك المحلي في خانة DNS بالراوتر.
+              3) فعّل Parental Control داخل AdGuard، وستظهر كل المواقع هنا فوراً دون لمس هاتف ابنك.
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">بديل سحابي اختياري: NextDNS</h3>
+                <p class="card-desc">
+                  مفيد فقط إذا أردت متابعة الهاتف خارج المنزل (بيانات 4G/5G) عبر حساب NextDNS.
+                </p>
+              </div>
+              <span id="nextdns-status-pill" class="pill pill-neutral">غير مربوط</span>
+            </div>
+
+            <form id="nextdns-config-form" class="stack-form">
+              <div class="two-col-grid">
+                <div>
+                  <label for="nextdns-profile-id" class="field-label">Profile ID</label>
+                  <input id="nextdns-profile-id" type="text" class="input ltr-input" placeholder="مثال: a1b2c3" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="nextdns-api-key" class="field-label">API Key</label>
+                  <input id="nextdns-api-key" type="password" class="input ltr-input" placeholder="مفتاح API من إعدادات الحساب" autocomplete="off" />
+                </div>
+              </div>
+              <div class="card-actions" style="margin-top: 8px;">
+                <button type="submit" id="save-nextdns-btn" class="btn btn-outline">حفظ NextDNS</button>
+              </div>
+            </form>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">النطاقات والروابط المكتشفة لحظياً</h3>
+              <p class="card-desc">تتحدث القائمة تلقائياً كل بضع ثوانٍ</p>
+            </div>
+            <div class="header-actions">
+              <input id="live-domain-filter" type="search" class="input label-input" placeholder="تصفية أو بحث عن نطاق..." />
+            </div>
+          </div>
+
+          <div id="live-domains-container">
+            <div class="skeleton skeleton-block"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 2: DNS & DOMAIN TESTER -->
+      <section id="section-dns-lab" class="content-section" hidden>
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">اختبار حجب نطاق معين (Domain Test)</h3>
+                <p class="card-desc">
+                  أدخل أي اسم نطاق للتحقق مما إذا كان محجوباً على شبكتك الحالية مقارنة بـ Cloudflare Family (1.1.1.3)
+                </p>
+              </div>
+            </div>
+
+            <form id="dns-test-form" class="inline-form">
+              <div class="input-group">
+                <label for="domain-input" class="sr-only">اسم النطاق</label>
+                <input
+                  id="domain-input"
+                  type="text"
+                  class="input ltr-input"
+                  placeholder="example.com"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+              <button type="submit" id="dns-test-submit" class="btn btn-primary">
+                <span>اختبار النطاق</span>
+              </button>
+            </form>
+
+            <div id="dns-test-result" class="test-result-box" hidden></div>
+
+            <div class="empty-hint" id="dns-test-empty">
+              اكتب اسم أي موقع أعلاه (مثال: <code class="ltr-text">example.com</code>) واضغط "اختبار النطاق" لمعرفة هل يتم تمريره أم حجبه.
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">خوادم DNS عائلية موصى بها</h3>
+                <p class="card-desc">انسخ أحد هذه العناوين وضعه في إعدادات الـ DNS داخل صفحة الراوتر</p>
+              </div>
+            </div>
+
+            <div class="preset-list">
+              <div class="preset-item">
+                <div>
+                  <div class="preset-title">NextDNS (الأفضل للرقابة + سجل الزيارات)</div>
+                  <div class="preset-desc">يتيح لك رؤية سجل المواقع التي يزورها أو يحاول زيارتها كل جهاز وحجب المحتوى الإباحي.</div>
+                </div>
+                <a href="https://my.nextdns.io" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
+                  إنشاء حساب
+                </a>
+              </div>
+
+              <div class="preset-item">
+                <div>
+                  <div class="preset-title">Cloudflare for Families (حجب فوري)</div>
+                  <div class="preset-desc">حجب تلقائي وسريع للمواقع الإباحية والضارة بدون تسجيل حساب.</div>
+                  <div class="preset-ips ltr-text">Primary: 1.1.1.3 | Secondary: 1.0.0.3</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline copy-dns-btn" data-dns="1.1.1.3">
+                  نسخ 1.1.1.3
+                </button>
+              </div>
+
+              <div class="preset-item">
+                <div>
+                  <div class="preset-title">OpenDNS FamilyShield</div>
+                  <div class="preset-desc">خدمة عائلية موثوقة لحجب المواقع الإباحية على مستوى الراوتر.</div>
+                  <div class="preset-ips ltr-text">Primary: 208.67.222.123 | Secondary: 208.67.220.123</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline copy-dns-btn" data-dns="208.67.222.123">
+                  نسخ 208.67.222.123
+                </button>
+              </div>
+
+              <div class="preset-item">
+                <div>
+                  <div class="preset-title">AdGuard DNS Family</div>
+                  <div class="preset-desc">يحجب الإعلانات المزعجة والمواقع الإباحية ويفعّل البحث الآمن.</div>
+                  <div class="preset-ips ltr-text">Primary: 94.140.14.15 | Secondary: 94.140.15.16</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline copy-dns-btn" data-dns="94.140.14.15">
+                  نسخ 94.140.14.15
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 3: CONNECTED DEVICES -->
+      <section id="section-devices" class="content-section" hidden>
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">الأجهزة المتصلة على نفس الشبكة</h3>
+              <p class="card-desc">
+                استخدم عنوان الـ MAC لتحديد جهاز ابنك داخل قسم Parental Controls في الراوتر وتطبيق الفلتر عليه.
+              </p>
+            </div>
+            <button type="button" id="refresh-devices-btn" class="btn btn-sm btn-outline">
+              تحديث القائمة
+            </button>
+          </div>
+
+          <div id="devices-container">
+            <div class="skeleton skeleton-block"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 4: PARENTAL CONTROL GUIDE -->
+      <section id="section-guide" class="content-section" hidden>
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">دليل تفعيل الرقابة الأبوية والسجلات حسب نوع الراوتر</h3>
+              <p class="card-desc">خطوات عملية لضبط الراوتر وأجهزة الأبناء بشكل متكامل</p>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="tplink" role="tab" aria-selected="true">TP-Link / Mercusys</button>
+            <button type="button" class="tab-btn" data-tab="huawei" role="tab" aria-selected="false">Huawei / ZTE</button>
+            <button type="button" class="tab-btn" data-tab="asus" role="tab" aria-selected="false">ASUS</button>
+            <button type="button" class="tab-btn" data-tab="devices-os" role="tab" aria-selected="false">رقابة الهواتف والكمبيوتر</button>
+          </div>
+
+          <div class="tab-panels">
+            <div id="tab-tplink" class="tab-panel active">
+              <ol class="guide-steps">
+                <li>افتح صفحة الراوتر (عادةً <code class="ltr-text">192.168.0.1</code> أو <code class="ltr-text">192.168.1.1</code>) وسجل الدخول.</li>
+                <li>اذهب إلى <strong>Parental Controls</strong> (أو Basic ← Parental Controls).</li>
+                <li>أضف جهاز ابنك عبر اختيار عنوان الـ <strong>MAC Address</strong> الذي نسخته من تبويب "الأجهزة المتصلة".</li>
+                <li>فعّل تصفية المحتوى (Content Restriction) وأضف الكلمات المفتاحية أو فعّل الوضع المقيّد.</li>
+                <li>لتغطية شاملة، انتقل إلى <strong>Network ← DHCP Server</strong> وضع <code class="ltr-text">1.1.1.3</code> في خانة Primary DNS ثم احفظ وأعد تشغيل الراوتر.</li>
+              </ol>
+            </div>
+
+            <div id="tab-huawei" class="tab-panel" hidden>
+              <ol class="guide-steps">
+                <li>ادخل إلى صفحة الراوتر (غالباً <code class="ltr-text">192.168.1.1</code> أو <code class="ltr-text">192.168.100.1</code>).</li>
+                <li>ابحث عن قائمة <strong>Security</strong> ← <strong>Parental Control</strong> أو <strong>URL Filter</strong>.</li>
+                <li>يمكنك تقييد جهاز محدد عبر عنوان الـ <strong>MAC</strong> وتحديد أوقات استخدام الإنترنت أو حجب روابط معينة.</li>
+                <li>من قائمة <strong>LAN ← DHCP Server Configuration</strong> قم بتغيير Primary DNS إلى خادم عائلي مثل NextDNS أو <code class="ltr-text">1.1.1.3</code>.</li>
+                <li>تحقق من قسم <strong>System Tools ← System Log</strong> أو <strong>Traffic Statistics</strong> لمعرفة النشاط المتاح في طراز راوترك.</li>
+              </ol>
+            </div>
+
+            <div id="tab-asus" class="tab-panel" hidden>
+              <ol class="guide-steps">
+                <li>سجل الدخول إلى <code class="ltr-text">router.asus.com</code> أو عنوان البوابة.</li>
+                <li>افتح قسم <strong>AiProtection</strong> ← <strong>Parental Controls</strong>.</li>
+                <li>فعّل <strong>Web &amp; Apps Filters</strong> واختر الجهاز المستهدف لحجب فئة <em>Adult</em> تلقائياً.</li>
+                <li>لمراقبة النطاقات التي تمت زيارتها، راجع <strong>Traffic Analyzer ← Statistic / Web History</strong> إذا كان مدعوماً في طرازك.</li>
+              </ol>
+            </div>
+
+            <div id="tab-devices-os" class="tab-panel" hidden>
+              <div class="os-grid">
+                <div class="os-card">
+                  <h4>أجهزة أندرويد (Google Family Link)</h4>
+                  <p>يتيح لك حجب المواقع الإباحية في Chrome، متابعة التطبيقات، ومنع تثبيت تطبيقات VPN التي تتجاوز حظر الراوتر، حتى عند استخدام بيانات الهاتف 4G/5G.</p>
+                </div>
+                <div class="os-card">
+                  <h4>آيفون وآيباد (Screen Time)</h4>
+                  <p>من الإعدادات ← مدة استخدام الجهاز ← قيود المحتوى والخصوصية ← قيود المحتوى ← محتوى الويب ← اختر "تقييد مواقع الويب للبالغين".</p>
+                </div>
+                <div class="os-card">
+                  <h4>ويندوز (Microsoft Family Safety)</h4>
+                  <p>أنشئ حساب طفل في عائلة مايكروسوفت لتفعيل تصفية الويب والبحث الآمن والحصول على تقارير نشاط أسبوعية.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+      <!-- SECTION 5: LICENSE & ABOUT -->
+      <section id="section-license" class="content-section" hidden>
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">تفعيل نسخة NetShield Family Pro</h3>
+                <p class="card-desc">أدخل مفتاح الترخيص لتفعيل النسخة الاحترافية للعملاء أو الاستخدام التجاري</p>
+              </div>
+              <span id="license-status-pill" class="pill pill-neutral">النسخة القياسية</span>
+            </div>
+
+            <form id="license-form" class="inline-form">
+              <div class="input-group">
+                <label for="license-key-input" class="sr-only">مفتاح الترخيص</label>
+                <input id="license-key-input" type="text" class="input ltr-input" placeholder="NSFP-XXXX-XXXX-XXXX" autocomplete="off" required />
+              </div>
+              <button type="submit" id="activate-license-btn" class="btn btn-primary">تفعيل المفتاح</button>
+            </form>
+
+            <div id="license-meta" class="detail-row" style="margin-top: 12px;">
+              <span class="detail-key">الخطة الحالية</span>
+              <span id="license-plan-name" class="detail-val">النسخة القياسية (جاهزة للترقية)</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">معلومات المنتج والدعم</h3>
+                <p class="card-desc">برنامج سطح مكتب صامت لفحص الشبكات والرقابة الأبوية</p>
+              </div>
+            </div>
+            <div class="details-list">
+              <div class="detail-row">
+                <span class="detail-key">اسم المنتج</span>
+                <span class="detail-val">NetShield Family Pro</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">الإصدار</span>
+                <span class="detail-val ltr-text">v1.0.0-pro</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-key">الخصوصية</span>
+                <span class="detail-val">معالجة محلية 100% دون تتبع</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
