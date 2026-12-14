@@ -523,14 +523,42 @@
           </div>
 
           <div class="tabs" role="tablist">
-            <button type="button" class="tab-btn active" data-tab="tplink" role="tab" aria-selected="true">TP-Link / Mercusys</button>
+            <button type="button" class="tab-btn active" data-tab="browsed-sites" role="tab" aria-selected="true">معرفة المواقع المتصفحة</button>
+            <button type="button" class="tab-btn" data-tab="tplink" role="tab" aria-selected="false">TP-Link / Mercusys</button>
             <button type="button" class="tab-btn" data-tab="huawei" role="tab" aria-selected="false">Huawei / ZTE</button>
             <button type="button" class="tab-btn" data-tab="asus" role="tab" aria-selected="false">ASUS</button>
             <button type="button" class="tab-btn" data-tab="devices-os" role="tab" aria-selected="false">رقابة الهواتف والكمبيوتر</button>
           </div>
 
           <div class="tab-panels">
-            <div id="tab-tplink" class="tab-panel active">
+            <div id="tab-browsed-sites" class="tab-panel active">
+              <div class="os-grid" style="margin-bottom: 16px;">
+                <div class="os-card">
+                  <h4>1. عبر خادم محلي (AdGuard Home) — الأدق 100% محلياً</h4>
+                  <p>
+                    شغّل <strong>AdGuard Home</strong> على الكمبيوتر، وضع IP الكمبيوتر في خانة DNS بالراوتر، ثم اربطه من تبويب <strong>"سجل النطاقات المباشر"</strong>. ستظهر لك كل المواقع التي تفتحها جميع الأجهزة (الهواتف والتابلت) لحظة بلحظة دون لمس هاتف ابنك ودون أي موقع خارجي.
+                  </p>
+                </div>
+                <div class="os-card">
+                  <h4>2. من سجل الراوتر نفسه (Web History / Logs)</h4>
+                  <p>
+                    افتح صفحة الراوتر (<code class="ltr-text">192.168.1.1</code> أو <code class="ltr-text">192.168.0.1</code>) وابحث عن <strong>Traffic Analyzer / Web History / System Log</strong>. <br />
+                    <em>ملاحظة:</em> بسبب تشفير HTTPS، معظم الراوترات العادية تعرض النطاق الرئيسي فقط أو لا تسجله، لذا يبقى AdGuard Home أو NextDNS أدق.
+                  </p>
+                </div>
+                <div class="os-card">
+                  <h4>3. عند استخدام بيانات الهاتف (4G/5G)</h4>
+                  <p>
+                    لا يرى الراوتر أو الشبكة المحلية ما يُفتح على بيانات الهاتف أو عند تفعيل VPN؛ لذلك يُنصح بتفعيل <strong>Google Family Link</strong> (أندرويد) أو <strong>Screen Time</strong> (آيفون) أو <strong>NextDNS</strong>.
+                  </p>
+                </div>
+              </div>
+              <div class="info-callout" style="margin-top: 0;">
+                <strong>جاهز للفحص الآن:</strong> يعرض تبويب <strong>"سجل النطاقات المباشر"</strong> تلقائياً المواقع المطلوبة من هذا الكمبيوتر (<code class="ltr-text">DNS Cache</code>) ويدمج معها سجل جميع الأجهزة فور ربط AdGuard Home المحلي.
+              </div>
+            </div>
+
+            <div id="tab-tplink" class="tab-panel" hidden>
               <ol class="guide-steps">
                 <li>افتح صفحة الراوتر (عادةً <code class="ltr-text">192.168.0.1</code> أو <code class="ltr-text">192.168.1.1</code>) وسجل الدخول.</li>
                 <li>اذهب إلى <strong>Parental Controls</strong> (أو Basic ← Parental Controls).</li>
